@@ -19,7 +19,8 @@ pip install autogen-agentchat 'autogen-ext[openai]'
 ## Run
 
 ```bash
+export NIM_API_KEY="nvapi-..."
 python nim_chat.py
 ```
 
-Set your NIM API key in `nim_chat.py` and change the `task=` string to any debate topic you like.
+Set your `NIM_API_KEY` environment variable and change the `task=` string in `nim_chat.py` to any debate topic you like.

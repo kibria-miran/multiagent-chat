@@ -2,13 +2,14 @@
 Two NIM models having a conversation via AutoGen.
 
 Agent 1: nvidia/nemotron-3.5-bolt-e4b       — plays the role of a curious scientist
-Agent 2: mistralai/mistral-large-4-1t-a52b  — plays the role of a skeptical philosopher
+Agent 2: nvidia/nemotron-3.5-lightning-30b-a3b — plays the role of a skeptical philosopher
 
 They debate: "Is artificial intelligence truly intelligent, or just pattern matching?"
 The conversation runs for 6 messages (3 rounds each) then stops.
 """
 
 import asyncio
+import os
 from autogen_agentchat.agents import AssistantAgent
 from autogen_agentchat.conditions import MaxMessageTermination
 from autogen_agentchat.teams import RoundRobinGroupChat
@@ -17,7 +18,7 @@ from autogen_ext.models.openai import OpenAIChatCompletionClient
 from autogen_core.models import ModelInfo, ModelFamily
 
 NIM_BASE_URL = "https://integrate.api.nvidia.com/v1"
-NIM_API_KEY  = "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"
+NIM_API_KEY = os.environ.get("NIM_API_KEY")
 
 # ModelInfo is required for non-OpenAI models
 _nim_model_info = ModelInfo(
@@ -30,6 +31,8 @@ _nim_model_info = ModelInfo(
 
 
 def nim_client(model: str) -> OpenAIChatCompletionClient:
+    if not NIM_API_KEY:
+        raise RuntimeError("NIM_API_KEY environment variable is not set.")
     return OpenAIChatCompletionClient(
         model=model,
         base_url=NIM_BASE_URL,
@@ -39,9 +42,10 @@ def nim_client(model: str) -> OpenAIChatCompletionClient:
 
 
 async def main() -> None:
+    scientist_client = nim_client("nvidia/nemotron-3.5-bolt-e4b")
     scientist = AssistantAgent(
         name="Scientist",
-        model_client=nim_client("nvidia/nemotron-3.5-bolt-e4b"),
+        model_client=scientist_client,
         system_message=(
             "You are a curious and enthusiastic scientist. "
             "You believe AI exhibits genuine intelligence through emergent behaviour. "
@@ -49,9 +53,10 @@ async def main() -> None:
         ),
     )
 
+    philosopher_client = nim_client("nvidia/nemotron-3.5-lightning-30b-a3b")
     philosopher = AssistantAgent(
         name="Philosopher",
-        model_client=nim_client("nvidia/nemotron-3.5-lightning-30b-a3b"),
+        model_client=philosopher_client,
         system_message=(
             "You are a sharp, skeptical philosopher. "
             "You argue that AI is sophisticated pattern matching, not true intelligence. "
@@ -74,8 +79,8 @@ async def main() -> None:
         )
     )
 
-    await scientist.close()
-    await philosopher.close()
+    await scientist_client.close()
+    await philosopher_client.close()
 
 
 if __name__ == "__main__":
